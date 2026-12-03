@@ -1,4 +1,4 @@
-# pydeco-tmp
+# pydeco
 
 Control a **TP-Link Deco** mesh router **locally, without the app**, over its native TMP
 protocol — the same channel the official app uses. Reverse-engineered from the Deco app
