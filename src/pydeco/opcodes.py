@@ -244,6 +244,12 @@ WRITE: dict[str, dict] = {
     "data_analysis_set":   {"opcode": 0x437E, "confirmed": True,
                             "params": {"enable": bool},
                             "doc": "Enable/disable data analysis (privacy)"},
+    # PARENTAL_OWNER_BONUS_ADD (app "Adjust" bonus time); capture: {"owner_id": "...",
+    # "time": 120, "bypass_time": 0}. time is the bonus in minutes; the profile's schedule
+    # fields (bed_time, time_limits) are unchanged by the write.
+    "parental_owner_bonus_add": {"opcode": 0x4274, "confirmed": True,
+                            "params": {"owner_id": str, "time": int, "bypass_time": int},
+                            "doc": "Grant bonus internet time (minutes) to a parental profile"},
     # INFERRED from the GET=base / ADD=+1 / MODIFY=+2 / REMOVE=+3 pattern - CONFIRM before real use
     "reservation_remove":  {"opcode": 0x40C3, "params": {"mac": str}, "confirmed": False,
                             "doc": "(inferred) Remove a DHCP reservation"},
@@ -264,9 +270,6 @@ WRITE: dict[str, dict] = {
                                        "time_limits": dict, "website_list": [str],
                                        "youtube_restricted": bool, "safe_search": bool},
                             "doc": "Edit a parental profile"},
-    "parental_owner_bonus_add": {"opcode": 0x4274, "confirmed": False,
-                            "params": {"owner_id": str, "bypass_time": int},
-                            "doc": "Grant bonus time to a parental profile"},
     "parental_ignore_owner_request": {"opcode": 0x4277, "confirmed": False,
                             "params": {"owner_id": str, "type": str},
                             "doc": "Dismiss a child access request"},

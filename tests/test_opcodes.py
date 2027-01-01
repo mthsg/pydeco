@@ -64,6 +64,14 @@ class RegistryConsistencyTest(unittest.TestCase):
         self.assertEqual(READ["blocked_list"].code, 0x4018)            # BLOCKED_LIST_GET
         self.assertEqual(READ["client_list"].code, 0x4012)             # CLIENT_LIST_GET
 
+    def test_parental_bonus_add_confirmed(self):
+        """0x4274 (app "Adjust"): confirmed in a capture; time is the bonus in minutes."""
+        w = WRITE["parental_owner_bonus_add"]
+        self.assertEqual(w["opcode"], 0x4274)
+        self.assertTrue(w["confirmed"])
+        self.assertIn("time", w["params"])
+        self.assertIn("owner_id", w["params"])
+
 
 if __name__ == "__main__":
     unittest.main()

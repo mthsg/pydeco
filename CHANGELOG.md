@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `parental_owner_bonus_add` (0x4274) confirmed from an app "Adjust" capture. Params:
+  `{"owner_id": str, "time": int, "bypass_time": int}` — `time` is the bonus in minutes
+  (2 h in the capture: 120). The write only adds bonus time; the profile's schedule
+  fields stay unchanged. It moves out of the inferred list.
+
 ## 0.2.0
 
 Opcode names and codes corrected after cross-checking the app's opcode table and a new
