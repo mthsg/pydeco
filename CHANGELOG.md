@@ -8,6 +8,14 @@
   role is unknown. Whether `time` adds to or replaces an existing bonus was not tested.
   Right after the write, the profile's `bed_time` and `time_limits` flags read back
   unchanged. `parental_owner_bonus_add` moves out of the inferred list.
+- Three more opcodes seen in the same bonus-time capture; the names below are inferred
+  from the response fields and the app's opcode strings. Reads:
+  `wired_quick_mesh_config` (0x40AB, result `{"enable": true, "support_device_list":
+  [mesh unit ids]}`) and `vpn_client_server_list` (0x4372, result `{"max_count": 6,
+  "server_list": []}`) are added and listed in `LIVE_CONFIRMED_READ`. Write:
+  `ai_upload_state_set` (0x4426) stays `confirmed: False`, because the router rejected
+  the observed request `{"feature": "anti_interference", "data_upload_enabled": true}`
+  with `{"error_code": 1, "msg": "finalize"}`.
 
 ## 0.2.0
 

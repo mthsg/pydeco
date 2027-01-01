@@ -72,6 +72,24 @@ class RegistryConsistencyTest(unittest.TestCase):
         self.assertIn("time", w["params"])
         self.assertIn("owner_id", w["params"])
 
+    def test_capture_reads_registered(self):
+        """0x40AB and 0x4372: reads seen in the same capture, with their observed keys."""
+        mesh = READ["wired_quick_mesh_config"]
+        self.assertEqual(mesh.code, 0x40AB)
+        self.assertEqual(mesh.result_keys, ("enable", "support_device_list"))
+        servers = READ["vpn_client_server_list"]
+        self.assertEqual(servers.code, 0x4372)
+        self.assertEqual(servers.result_keys, ("max_count", "server_list"))
+        self.assertIn(0x40AB, LIVE_CONFIRMED_READ)
+        self.assertIn(0x4372, LIVE_CONFIRMED_READ)
+
+    def test_rejected_upload_write_stays_unconfirmed(self):
+        """0x4426: request shape observed, but the router rejected it (error_code 1)."""
+        w = WRITE["ai_upload_state_set"]
+        self.assertEqual(w["opcode"], 0x4426)
+        self.assertFalse(w["confirmed"])
+        self.assertEqual(set(w["params"]), {"feature", "data_upload_enabled"})
+
 
 if __name__ == "__main__":
     unittest.main()

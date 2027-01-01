@@ -55,6 +55,12 @@ READ: dict[str, Op] = {
     "tasks":             Op(0x4080, "automation", "Scheduled tasks / automations", ("task_list",)),
     # OPERATION_MODE_GET (the write is operation_mode_set 0x40A1)
     "operation_mode":    Op(0x40A0, "network", "Router/AP mode", ("mode", "modeList"), True),
+    # Observed in the 0x4274 bonus-time capture -> {"enable": true, "support_device_list":
+    # [mesh unit ids]}. Name inferred from the observed fields and the app's Wired Quick Mesh
+    # response class (TNWiredQuickMeshGetResponse).
+    "wired_quick_mesh_config": Op(0x40AB, "network",
+                                  "Wired Quick Mesh config: enable + supported mesh units",
+                                  ("enable", "support_device_list")),
     "reservations":      Op(0x40C0, "dhcp", "DHCP address reservations", ("reservation_list",), True),
     "ddns":              Op(0x40D0, "network", "DDNS", ("ddns_enable", "ddns_info")),
     "iptv_vlan":         Op(0x420D, "network", "VLAN / IPTV", ("vlan",)),
@@ -118,6 +124,10 @@ READ: dict[str, Op] = {
     "device_list_speed": Op(0x422F, "clients", "Per-device speed query (filtered)", ()),
     "vpn_client_info":   Op(0x4370, "network", "VPN client info (VPN_CLIENT_INFO_GET)",
                              ("enable", "client_access", "server_setting")),
+    # Observed in the 0x4274 bonus-time capture: result {"max_count": 6, "server_list": []}.
+    # Name inferred from the response fields and the app's VPN_CLIENT_SERVER_LIST_GET string.
+    "vpn_client_server_list": Op(0x4372, "network", "VPN client server list",
+                                 ("max_count", "server_list")),
     "dpi_qos":           Op(0x4378, "network", "QoS / DPI (per-app bandwidth)",
                              ("most_used_apps", "dpi_qos_mode_info", "upstream_bandwidth")),
     "privacy_policy":    Op(0x4385, "system", "Accepted privacy policies", ("accepted_pp_list",)),
@@ -151,18 +161,19 @@ READ: dict[str, Op] = {
     "blocked_period":    Op(0x43C4, "security", "Camera blocked time periods (read-only)", ("blocked_period",)),
 }
 
-# Codes whose response was observed live (read-only emulator session of 25/10: 70 opcodes
-# seen, 0 CRC errors, no action button pressed). READ codes absent from this set (never seen
-# during that session): speedtest 0x4010, wps 0x4215, dns_servers 0x4228, system_routes 0x4298,
-# vpn_config 0x4360, vpn_discover 0x43E2, access_control_apply_list 0x4406.
+# Codes whose response was observed live: the read-only emulator session of 25/10 (70
+# opcodes seen, 0 CRC errors, no action button pressed) plus 0x40AB and 0x4372 from the
+# 0x4274 bonus-time capture. READ codes absent from this set (not seen in either capture):
+# speedtest 0x4010, wps 0x4215, dns_servers 0x4228, system_routes 0x4298, vpn_config 0x4360,
+# vpn_discover 0x43E2, access_control_apply_list 0x4406.
 LIVE_CONFIRMED_READ: frozenset[int] = frozenset({
     0x4001, 0x4004, 0x4006, 0x4009, 0x400F, 0x4012, 0x4014, 0x4018, 0x401A, 0x4028,
-    0x4040, 0x4050, 0x4070, 0x4080, 0x40A0, 0x40B0, 0x40C0, 0x40D0, 0x4208, 0x420D,
-    0x4211, 0x4213, 0x4219, 0x421B, 0x421D, 0x4222, 0x4226, 0x4229, 0x422F, 0x423D,
-    0x4242, 0x424A, 0x4265, 0x4267, 0x4270, 0x4278, 0x427C, 0x427E, 0x428B, 0x428F,
-    0x4293, 0x4294, 0x42E0, 0x42F0, 0x42F7, 0x4301, 0x4302, 0x4317, 0x4318, 0x432B,
-    0x4330, 0x4370, 0x4378, 0x4380, 0x4381, 0x4383, 0x4385, 0x43B0, 0x43BB, 0x43BE,
-    0x43C4, 0x43D0, 0x43D3, 0x43E0, 0x4401, 0x4403,
+    0x4040, 0x4050, 0x4070, 0x4080, 0x40A0, 0x40AB, 0x40B0, 0x40C0, 0x40D0, 0x4208,
+    0x420D, 0x4211, 0x4213, 0x4219, 0x421B, 0x421D, 0x4222, 0x4226, 0x4229, 0x422F,
+    0x423D, 0x4242, 0x424A, 0x4265, 0x4267, 0x4270, 0x4278, 0x427C, 0x427E, 0x428B,
+    0x428F, 0x4293, 0x4294, 0x42E0, 0x42F0, 0x42F7, 0x4301, 0x4302, 0x4317, 0x4318,
+    0x432B, 0x4330, 0x4370, 0x4372, 0x4378, 0x4380, 0x4381, 0x4383, 0x4385, 0x43B0,
+    0x43BB, 0x43BE, 0x43C4, 0x43D0, 0x43D3, 0x43E0, 0x4401, 0x4403,
 })
 
 # --- Pushes (notifications sent by the Deco, not requestable) -------------------------
@@ -253,6 +264,13 @@ WRITE: dict[str, dict] = {
                             "params": {"owner_id": str, "time": int, "bypass_time": int},
                             "doc": "Grant bonus internet time to a parental profile (time in "
                                    "minutes; bypass_time: role unknown)"},
+    # Observed once in the 0x4274 bonus-time capture: {"feature": "anti_interference",
+    # "data_upload_enabled": true} -> {"error_code": 1, "msg": "finalize"}. The router
+    # rejected the write, so the request shape was seen but no write succeeded; confirmed
+    # stays False. Name inferred from the app's AIUPLOAD_STATE_SET string and these keys.
+    "ai_upload_state_set": {"opcode": 0x4426, "confirmed": False,
+                            "params": {"feature": str, "data_upload_enabled": bool},
+                            "doc": "(observed, rejected) Set the data-upload state for a feature"},
     # INFERRED from the GET=base / ADD=+1 / MODIFY=+2 / REMOVE=+3 pattern - CONFIRM before real use
     "reservation_remove":  {"opcode": 0x40C3, "params": {"mac": str}, "confirmed": False,
                             "doc": "(inferred) Remove a DHCP reservation"},
