@@ -95,6 +95,13 @@ READ: dict[str, Op] = {
     "network_quality":   Op(0x4265, "network", "Network quality scan result", ("network_quality",)),
     "parental_controls": Op(0x4270, "security", "Parental controls (owners, lists)",
                              ("owner_list", "black_list_max_count")),
+    # Parental usage-insight read (app opcode string HOMECARE_INSIGHT_GET); filtered
+    # read: params {"date": "today", "owner_id": str, "service_state": str}. Observed
+    # result: {"online_time", "total_time", "visit_website_list": [{url, spend_time,
+    # count}], "filter_website_list"}.
+    "parental_insight":  Op(0x4276, "security", "Parental usage insight (HOMECARE_INSIGHT_GET)",
+                             ("online_time", "total_time", "visit_website_list",
+                              "filter_website_list")),
     # FAMILY_TIME_GET (the pause write is family_time_set 0x4279).
     "family_time":       Op(0x4278, "security", "Parental pause / family time state (FAMILY_TIME_GET)",
                              ("end_timestamp", "client_list", "enable", "remaining_time")),
@@ -162,18 +169,18 @@ READ: dict[str, Op] = {
 }
 
 # Codes whose response was observed live: the read-only emulator session of 25/10 (70
-# opcodes seen, 0 CRC errors, no action button pressed) plus 0x40AB and 0x4372 from the
-# 0x4274 bonus-time capture. READ codes absent from this set (not seen in either capture):
-# speedtest 0x4010, wps 0x4215, dns_servers 0x4228, system_routes 0x4298, vpn_config 0x4360,
-# vpn_discover 0x43E2, access_control_apply_list 0x4406.
+# opcodes seen, 0 CRC errors, no action button pressed) plus 0x40AB, 0x4372 (bonus-time
+# capture) and 0x4276 (parental-controls capture). READ codes absent from this set (not
+# seen in these captures): speedtest 0x4010, wps 0x4215, dns_servers 0x4228, system_routes
+# 0x4298, vpn_config 0x4360, vpn_discover 0x43E2, access_control_apply_list 0x4406.
 LIVE_CONFIRMED_READ: frozenset[int] = frozenset({
     0x4001, 0x4004, 0x4006, 0x4009, 0x400F, 0x4012, 0x4014, 0x4018, 0x401A, 0x4028,
     0x4040, 0x4050, 0x4070, 0x4080, 0x40A0, 0x40AB, 0x40B0, 0x40C0, 0x40D0, 0x4208,
     0x420D, 0x4211, 0x4213, 0x4219, 0x421B, 0x421D, 0x4222, 0x4226, 0x4229, 0x422F,
-    0x423D, 0x4242, 0x424A, 0x4265, 0x4267, 0x4270, 0x4278, 0x427C, 0x427E, 0x428B,
-    0x428F, 0x4293, 0x4294, 0x42E0, 0x42F0, 0x42F7, 0x4301, 0x4302, 0x4317, 0x4318,
-    0x432B, 0x4330, 0x4370, 0x4372, 0x4378, 0x4380, 0x4381, 0x4383, 0x4385, 0x43B0,
-    0x43BB, 0x43BE, 0x43C4, 0x43D0, 0x43D3, 0x43E0, 0x4401, 0x4403,
+    0x423D, 0x4242, 0x424A, 0x4265, 0x4267, 0x4270, 0x4276, 0x4278, 0x427C, 0x427E,
+    0x428B, 0x428F, 0x4293, 0x4294, 0x42E0, 0x42F0, 0x42F7, 0x4301, 0x4302, 0x4317,
+    0x4318, 0x432B, 0x4330, 0x4370, 0x4372, 0x4378, 0x4380, 0x4381, 0x4383, 0x4385,
+    0x43B0, 0x43BB, 0x43BE, 0x43C4, 0x43D0, 0x43D3, 0x43E0, 0x4401, 0x4403,
 })
 
 # --- Pushes (notifications sent by the Deco, not requestable) -------------------------
@@ -264,6 +271,33 @@ WRITE: dict[str, dict] = {
                             "params": {"owner_id": str, "time": int, "bypass_time": int},
                             "doc": "Grant bonus internet time to a parental profile (time in "
                                    "minutes; bypass_time: role unknown)"},
+    # PARENTAL_OWNER_ADD; observed in the parental-controls capture: full create payload
+    # (base64 name, client_list, filters, schedules) -> result {"owner_id": "..."}; error 0.
+    # Every key above was present in the request; white_list and website_list were empty
+    # lists, so their item type was not observed.
+    "parental_owner_add":  {"opcode": 0x4271, "confirmed": True,
+                            "params": {"name": str, "client_list": [str], "internet_blocked": bool,
+                                       "white_list": list, "website_list": list,
+                                       "youtube_restricted": dict, "safe_search": dict,
+                                       "time_limits": dict, "off_time": dict, "bed_time": dict,
+                                       "workday": int, "dpi_filter_category": dict,
+                                       "dpi_app_allow": dict, "tp_filter_category": dict},
+                            "doc": "Create a parental profile (name is base64 as the app sends it); "
+                                   "the result carries the new owner_id"},
+    # PARENTAL_OWNER_REMOVE; observed: {"owner_list": ["..."]} -> {"error_code": 0}.
+    "parental_owner_remove": {"opcode": 0x4272, "confirmed": True,
+                            "params": {"owner_list": [str]},
+                            "doc": "Remove parental profile(s) by owner id"},
+    # PARENTAL_OWNER_MODIFY; observed: {"owner_id": "...", "internet_blocked": true/false}
+    # and {"owner_id": "...", "bed_time": {"enable": false}} / {"enable": true, "daily":
+    # {}} -> {"error_code": 0}. owner_id plus only the fields to change was accepted. The
+    # 0x4270 read after re-enabling returned the original bed_time object; no read was
+    # taken while bedtime was disabled. Other profile fields were not sent for 0x4273.
+    "parental_owner_modify": {"opcode": 0x4273, "confirmed": True,
+                            "params": {"owner_id": str, "internet_blocked": bool,
+                                       "bed_time": dict},
+                            "doc": "Edit a parental profile (send owner_id plus the fields to change; "
+                                   "internet_blocked and bed_time observed, other fields unverified)"},
     # Observed once in the 0x4274 bonus-time capture: {"feature": "anti_interference",
     # "data_upload_enabled": true} -> {"error_code": 1, "msg": "finalize"}. The router
     # rejected the write, so the request shape was seen but no write succeeded; confirmed
@@ -276,21 +310,6 @@ WRITE: dict[str, dict] = {
                             "doc": "(inferred) Remove a DHCP reservation"},
     # --- Inferred from the app's opcode table — capture live before real use ---
     # Parental controls "At Home" (owner profiles and family time)
-    "parental_owner_add":  {"opcode": 0x4271, "confirmed": False,
-                            "params": {"owner_id": str, "internet_blocked": bool, "app_block": dict,
-                                       "dpi_app_limit": dict, "bed_time": dict, "off_time": dict,
-                                       "time_limits": dict, "website_list": [str],
-                                       "youtube_restricted": bool, "safe_search": bool},
-                            "doc": "Create a parental profile"},
-    "parental_owner_remove": {"opcode": 0x4272, "confirmed": False,
-                            "params": {"owner_list": [str]},
-                            "doc": "Remove parental profile(s) by owner id"},
-    "parental_owner_modify": {"opcode": 0x4273, "confirmed": False,
-                            "params": {"owner_id": str, "internet_blocked": bool, "app_block": dict,
-                                       "dpi_app_limit": dict, "bed_time": dict, "off_time": dict,
-                                       "time_limits": dict, "website_list": [str],
-                                       "youtube_restricted": bool, "safe_search": bool},
-                            "doc": "Edit a parental profile"},
     "parental_ignore_owner_request": {"opcode": 0x4277, "confirmed": False,
                             "params": {"owner_id": str, "type": str},
                             "doc": "Dismiss a child access request"},

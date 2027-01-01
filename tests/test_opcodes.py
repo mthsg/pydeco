@@ -1,5 +1,7 @@
 """Registry consistency tests (offline): opcodes.py must stay self-consistent."""
+import re
 import unittest
+from pathlib import Path
 
 from pydeco.opcodes import ALL_BY_CODE, LIVE_CONFIRMED_READ, PUSH, READ, WRITE
 
@@ -89,6 +91,41 @@ class RegistryConsistencyTest(unittest.TestCase):
         self.assertEqual(w["opcode"], 0x4426)
         self.assertFalse(w["confirmed"])
         self.assertEqual(set(w["params"]), {"feature", "data_upload_enabled"})
+
+    def test_parental_profile_writes_confirmed(self):
+        """0x4271, 0x4272, 0x4273: observed in the parental-controls capture."""
+        for name, code in (("parental_owner_add", 0x4271),
+                           ("parental_owner_remove", 0x4272),
+                           ("parental_owner_modify", 0x4273)):
+            self.assertEqual(WRITE[name]["opcode"], code)
+            self.assertTrue(WRITE[name]["confirmed"])
+        self.assertEqual(set(WRITE["parental_owner_remove"]["params"]), {"owner_list"})
+        self.assertIn("name", WRITE["parental_owner_add"]["params"])
+        self.assertEqual(set(WRITE["parental_owner_modify"]["params"]),
+                         {"owner_id", "internet_blocked", "bed_time"})
+
+    def test_parental_insight_read(self):
+        """0x4276: filtered read seen in the parental-controls capture."""
+        op = READ["parental_insight"]
+        self.assertEqual(op.code, 0x4276)
+        self.assertEqual(op.result_keys, ("online_time", "total_time",
+                                          "visit_website_list", "filter_website_list"))
+        self.assertIn(0x4276, LIVE_CONFIRMED_READ)
+
+    def test_readme_status_counts_match_registry(self):
+        """README status counts equal the registry totals."""
+        path = Path(__file__).resolve().parent.parent / "README.md"
+        text = " ".join(path.read_text(encoding="utf-8").split())
+        m = re.search(r"(\d+) read domains mapped \((\d+) live-confirmed", text)
+        self.assertEqual((int(m.group(1)), int(m.group(2))),
+                         (len(READ), len(LIVE_CONFIRMED_READ)))
+        m = re.search(r"(\d+) writes: (\d+) confirmed", text)
+        self.assertEqual(int(m.group(1)), len(WRITE))
+        self.assertEqual(int(m.group(2)),
+                         sum(1 for w in WRITE.values() if w["confirmed"]))
+        m = re.search(r"(\d+) unconfirmed", text)
+        self.assertEqual(int(m.group(1)),
+                         sum(1 for w in WRITE.values() if not w["confirmed"]))
 
 
 if __name__ == "__main__":

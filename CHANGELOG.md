@@ -16,6 +16,16 @@
   `ai_upload_state_set` (0x4426) stays `confirmed: False`, because the router rejected
   the observed request `{"feature": "anti_interference", "data_upload_enabled": true}`
   with `{"error_code": 1, "msg": "finalize"}`.
+- Parental-controls capture: `parental_owner_add` (0x4271), `parental_owner_remove`
+  (0x4272) and `parental_owner_modify` (0x4273) confirmed. 0x4271 sends the full profile
+  payload (base64 name, schedules, filters, client_list) and returns the new owner_id;
+  0x4272 takes `{"owner_list": [owner_id]}`; 0x4273 takes `owner_id` plus only the fields
+  to change, including partial nested objects (observed `internet_blocked` and `bed_time`
+  toggles, error_code 0). Added read `parental_insight` (0x4276, the app's parental
+  usage-insight request, `HOMECARE_INSIGHT_GET`; params `date`, `owner_id`,
+  `service_state`). A second 0x4274 capture sent `time: 30` twice; the 0x4270 reads
+  before and after the second write differed only in `client_list` order, and whether
+  `time` adds to or replaces the existing grant is not yet observable from 0x4270.
 
 ## 0.2.0
 
