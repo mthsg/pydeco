@@ -112,6 +112,30 @@ class RegistryConsistencyTest(unittest.TestCase):
                                           "visit_website_list", "filter_website_list"))
         self.assertIn(0x4276, LIVE_CONFIRMED_READ)
 
+    def test_security_capture_opcodes(self):
+        """Writes and read observed in the security and network capture."""
+        for name, code in (("client_list_block", 0x4017), ("blocked_list_unblock", 0x4019),
+                           ("reservation_remove", 0x40C3), ("port_forwarding_add", 0x40B1),
+                           ("port_forwarding_modify", 0x40B2),
+                           ("port_forwarding_delete", 0x40B3),
+                           ("fixed_wan_port_set", 0x4243),
+                           ("access_control_mode_set", 0x4402),
+                           ("access_control_white_list_add", 0x4404),
+                           ("access_control_white_list_remove", 0x4405),
+                           ("mac_clone_set", 0x4227)):
+            self.assertEqual(WRITE[name]["opcode"], code)
+            self.assertTrue(WRITE[name]["confirmed"])
+        # Branch-observed only: stay unconfirmed until the other branch is captured.
+        self.assertEqual(WRITE["access_control_apply_list_set"]["opcode"], 0x4407)
+        self.assertFalse(WRITE["access_control_apply_list_set"]["confirmed"])
+        self.assertEqual(WRITE["camera_security_set"]["opcode"], 0x43BF)
+        self.assertFalse(WRITE["camera_security_set"]["confirmed"])
+        self.assertEqual(set(WRITE["reservation_remove"]["params"]), {"reservation_list"})
+        self.assertIn("service_name", WRITE["port_forwarding_add"]["params"])
+        self.assertIn("port_forwarding_id", WRITE["port_forwarding_modify"]["params"])
+        self.assertEqual(READ["antivirus_whitelist"].code, 0x437B)
+        self.assertIn(0x437B, LIVE_CONFIRMED_READ)
+
     def test_readme_status_counts_match_registry(self):
         """README status counts equal the registry totals."""
         path = Path(__file__).resolve().parent.parent / "README.md"

@@ -51,19 +51,19 @@ with DecoClient(host="192.168.0.1",
 
 ## Status
 
-v0.2.0 — 76 read domains mapped (69 live-confirmed: 66 in the read-only emulator session of
-25/10, 0 CRC errors, plus wired quick mesh config, VPN client server list and parental
-insight in later captures); 46 writes: 23 confirmed from capture or live background syncs
-(UPnP, DoH, DHCP reservation add/modify, DDNS, Internet backup, IPv6, guest network, LED,
-WPS, manager roles, HomeShield features, DNS servers, cloud account, language, 802.11r,
-network scan start/stop, data analysis, parental bonus time, parental profiles) and 23
-unconfirmed: 22 inferred from the GET/ADD/MODIFY/REMOVE pattern or cross-checked against the
-app's opcode table (parental controls, QoS, port forwarding, access control, camera
-security, operation mode — critical), and one observed write the router rejected
-("anti_interference" data-upload state). The Deco also pushes unsolicited notifications
-(0x4015 client_notify: per-client event). Opcode names and codes were corrected in 0.2.0 —
-see CHANGELOG.md before upgrading. Contributions welcome — capture a setting change and
-add its opcode/params.
+v0.2.0 — 77 read domains mapped (70 live-confirmed: 66 in the read-only emulator session of
+25/10, 0 CRC errors, plus wired quick mesh config, VPN client server list, parental insight
+and HomeShield whitelist in later captures); 48 writes: 34 confirmed from capture or live
+background syncs (UPnP, DoH, DHCP reservation add/modify/remove, DDNS, Internet backup,
+IPv6, guest network, LED, WPS, manager roles, HomeShield features, DNS servers, cloud
+account, language, 802.11r, network scan start/stop, data analysis, parental profiles, block
+list add/remove, port forwarding, access control, MAC clone, fixed WAN port) and 14
+unconfirmed: 11 inferred from the app's opcode table (parental controls, QoS, operation
+mode — critical), two writes observed only for one branch (apply list with enable: false,
+camera Local Only mode), and one observed write the router rejected ("anti_interference"
+data-upload state). The Deco also pushes unsolicited notifications (0x4015 client_notify:
+per-client event). Opcode names and codes were corrected in 0.2.0 — see CHANGELOG.md before
+upgrading. Contributions welcome — capture a setting change and add its opcode/params.
 
 ## License
 

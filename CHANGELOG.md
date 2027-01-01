@@ -26,6 +26,17 @@
   `service_state`). A second 0x4274 capture sent `time: 30` twice; the 0x4270 reads
   before and after the second write differed only in `client_list` order, and whether
   `time` adds to or replaces the existing grant is not yet observable from 0x4270.
+- Security and network capture: `client_list_block` (0x4017), `blocked_list_unblock`
+  (0x4019), `reservation_remove` (0x40C3), port forwarding add/modify/delete
+  (0x40B1-0x40B3), `fixed_wan_port_set` (0x4243), `access_control_mode_set` (0x4402),
+  allow-list add/remove (0x4404/0x4405) and `mac_clone_set` (0x4227) confirmed.
+  Parameter shapes changed to the observed ones: `reservation_remove` takes
+  `reservation_list` (the old `mac` param is removed), `camera_security_set` drops
+  `home_mode`, and `fixed_wan_port_set` keeps only `type` and `fixed_wan_port`.
+  `access_control_apply_list_set` (0x4407, observed only with `enable: false` rejecting
+  a request) and `camera_security_set` (0x43BF, observed only for Local Only mode) stay
+  `confirmed: False`. Added read `antivirus_whitelist` (0x437B, observed `white_list`
+  with iot_protection, intrusion_prevention, web_protection).
 
 ## 0.2.0
 
