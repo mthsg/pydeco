@@ -2,10 +2,12 @@
 
 ## Unreleased
 
-- `parental_owner_bonus_add` (0x4274) confirmed from an app "Adjust" capture. Params:
-  `{"owner_id": str, "time": int, "bypass_time": int}` — `time` is the bonus in minutes
-  (2 h in the capture: 120). The write only adds bonus time; the profile's schedule
-  fields stay unchanged. It moves out of the inferred list.
+- `parental_owner_bonus_add` (0x4274) confirmed from an app "Adjust" capture: one write
+  with `{"owner_id": str, "time": int, "bypass_time": int}` got `{"error_code": 0}`.
+  `time` is the bonus in minutes (2 h in the capture: 120); `bypass_time` was 0 and its
+  role is unknown. Whether `time` adds to or replaces an existing bonus was not tested.
+  Right after the write, the profile's `bed_time` and `time_limits` flags read back
+  unchanged. `parental_owner_bonus_add` moves out of the inferred list.
 
 ## 0.2.0
 

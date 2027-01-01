@@ -244,12 +244,15 @@ WRITE: dict[str, dict] = {
     "data_analysis_set":   {"opcode": 0x437E, "confirmed": True,
                             "params": {"enable": bool},
                             "doc": "Enable/disable data analysis (privacy)"},
-    # PARENTAL_OWNER_BONUS_ADD (app "Adjust" bonus time); capture: {"owner_id": "...",
-    # "time": 120, "bypass_time": 0}. time is the bonus in minutes; the profile's schedule
-    # fields (bed_time, time_limits) are unchanged by the write.
+    # PARENTAL_OWNER_BONUS_ADD (app "Adjust"); capture: {"owner_id": "...", "time": 120,
+    # "bypass_time": 0} -> {"error_code": 0}. time is the bonus in minutes; bypass_time was
+    # 0 and its role is unknown. Whether time adds to or replaces an existing bonus was
+    # not tested. Right after the write, the profile's bed_time and time_limits flags
+    # read back unchanged.
     "parental_owner_bonus_add": {"opcode": 0x4274, "confirmed": True,
                             "params": {"owner_id": str, "time": int, "bypass_time": int},
-                            "doc": "Grant bonus internet time (minutes) to a parental profile"},
+                            "doc": "Grant bonus internet time to a parental profile (time in "
+                                   "minutes; bypass_time: role unknown)"},
     # INFERRED from the GET=base / ADD=+1 / MODIFY=+2 / REMOVE=+3 pattern - CONFIRM before real use
     "reservation_remove":  {"opcode": 0x40C3, "params": {"mac": str}, "confirmed": False,
                             "doc": "(inferred) Remove a DHCP reservation"},
