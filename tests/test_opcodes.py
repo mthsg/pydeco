@@ -59,6 +59,7 @@ class RegistryConsistencyTest(unittest.TestCase):
         self.assertEqual(READ["port_forwarding"].code, 0x40B0)         # PORT_FORWARDING_LIST_GET
         self.assertEqual(READ["access_control_white_list"].code, 0x4403)
         self.assertEqual(READ["family_time"].code, 0x4278)             # FAMILY_TIME_GET
+        self.assertEqual(WRITE["family_time_set"]["opcode"], 0x4279)   # the pause
         self.assertEqual(WRITE["operation_mode_set"]["opcode"], 0x40A1)  # OPERATION_MODE_SET
         self.assertFalse(READ["system_info"].confirmed_set)            # filtered read
         self.assertEqual(READ["mac_clone_client_list"].code, 0x4293)   # lecture seule
@@ -84,16 +85,10 @@ class RegistryConsistencyTest(unittest.TestCase):
         self.assertIn(0x40AB, LIVE_CONFIRMED_READ)
         self.assertIn(0x4372, LIVE_CONFIRMED_READ)
 
-    def test_removed_unreachable_writes_absent(self):
-        """Writes for features not reachable in the app are not in the registry."""
-        for name in ("ai_upload_state_set", "parental_ignore_owner_request",
-                     "family_time_set", "family_whitelist_add",
-                     "family_whitelist_remove", "dpi_app_limit_add",
-                     "dpi_app_limit_modify", "dpi_app_limit_remove",
-                     "qos_bandwidth_set", "dpi_qos_info_set",
-                     "dpi_qos_mode_item_remove"):
-            self.assertNotIn(name, WRITE)
-        self.assertFalse(WRITE["operation_mode_set"]["confirmed"])
+    def test_rejected_upload_write_not_registered(self):
+        """0x4426: the router rejected the observed request, so no entry is added."""
+        self.assertNotIn("ai_upload_state_set", WRITE)
+        self.assertNotIn(0x4426, ALL_BY_CODE)
 
     def test_parental_profile_writes_confirmed(self):
         """0x4271, 0x4272, 0x4273: observed in the parental-controls capture."""

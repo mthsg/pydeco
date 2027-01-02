@@ -8,21 +8,14 @@
   role is unknown. Whether `time` adds to or replaces an existing bonus was not tested.
   Right after the write, the profile's `bed_time` and `time_limits` flags read back
   unchanged. `parental_owner_bonus_add` moves out of the inferred list.
-- Breaking: removed 11 unconfirmed write names (`confirmed: False`) from `WRITE`, so
-  callers using them now fail. Removed for the router-rejected write: `ai_upload_state_set`
-  (0x4426, the router answered `{"error_code": 1, "msg": "finalize"}`). Removed for
-  features behind the upgrade paywall or without a UI path: `parental_ignore_owner_request`
-  (0x4277), `family_time_set` (0x4279), `family_whitelist_add` and `family_whitelist_remove`
-  (0x427A/0x427B), `dpi_app_limit_add`, `dpi_app_limit_modify` and `dpi_app_limit_remove`
-  (0x428D/0x429D/0x429F), `qos_bandwidth_set` (0x421A), `dpi_qos_info_set` (0x4379) and
-  `dpi_qos_mode_item_remove` (0x437A). `operation_mode_set` (0x40A1) stays inferred and the
-  `READ` entries (including `family_time`, `qos_bandwidth`, `dpi_qos`) are unchanged.
-  `DecoClient.raw(opcode, params)` still accepts the codes.
 - Three more opcodes seen in the same bonus-time capture; the names below are inferred
   from the response fields and the app's opcode strings. Reads:
   `wired_quick_mesh_config` (0x40AB, result `{"enable": true, "support_device_list":
   [mesh unit ids]}`) and `vpn_client_server_list` (0x4372, result `{"max_count": 6,
-  "server_list": []}`) are added and listed in `LIVE_CONFIRMED_READ`.
+  "server_list": []}`) are added and listed in `LIVE_CONFIRMED_READ`. No write entry is
+  added for 0x4426 (`ai_upload_state_set`): the router rejected the observed request
+  `{"feature": "anti_interference", "data_upload_enabled": true}` with
+  `{"error_code": 1, "msg": "finalize"}`.
 - Parental-controls capture: `parental_owner_add` (0x4271), `parental_owner_remove`
   (0x4272) and `parental_owner_modify` (0x4273) confirmed. 0x4271 sends the full profile
   payload (base64 name, schedules, filters, client_list) and returns the new owner_id;

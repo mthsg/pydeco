@@ -102,7 +102,7 @@ READ: dict[str, Op] = {
     "parental_insight":  Op(0x4276, "security", "Parental usage insight (HOMECARE_INSIGHT_GET)",
                              ("online_time", "total_time", "visit_website_list",
                               "filter_website_list")),
-    # FAMILY_TIME_GET.
+    # FAMILY_TIME_GET (the pause write is family_time_set 0x4279).
     "family_time":       Op(0x4278, "security", "Parental pause / family time state (FAMILY_TIME_GET)",
                              ("end_timestamp", "client_list", "enable", "remaining_time")),
     "timezone":          Op(0x427C, "system", "Time zone", ("tz_region", "time", "timezone")),
@@ -382,6 +382,42 @@ WRITE: dict[str, dict] = {
                             "params": {"enable": bool, "clone_mode": str, "mac": str},
                             "doc": "Enable/disable MAC clone (clone_mode \"connected_device\", mac)"},
     # --- Inferred from the app's opcode table — capture live before real use ---
+    # Parental controls "At Home" (owner profiles and family time)
+    "parental_ignore_owner_request": {"opcode": 0x4277, "confirmed": False,
+                            "params": {"owner_id": str, "type": str},
+                            "doc": "Dismiss a child access request"},
+    "family_time_set":     {"opcode": 0x4279, "confirmed": False,
+                            "params": {"client_list": [str], "enable": bool, "time": int,
+                                       "end_timestamp": int, "remaining_time": int},
+                            "doc": "Pause/resume internet for parental profiles"},
+    "family_whitelist_add": {"opcode": 0x427A, "confirmed": False,
+                            "params": {"owner_id": str},
+                            "doc": "Always-allowed sites: add owner"},
+    "family_whitelist_remove": {"opcode": 0x427B, "confirmed": False,
+                            "params": {"owner_id": str},
+                            "doc": "Always-allowed sites: remove owner"},
+    "dpi_app_limit_add":   {"opcode": 0x428D, "confirmed": False,
+                            "params": {"owner_id": str, "dpi_app_limit": {"limit_list": [dict]}},
+                            "doc": "Add per-app time limits to a parental profile"},
+    "dpi_app_limit_modify": {"opcode": 0x429D, "confirmed": False,
+                            "params": {"owner_id": str, "dpi_app_limit": {"limit_list": [dict]}},
+                            "doc": "Edit per-app time limits"},
+    "dpi_app_limit_remove": {"opcode": 0x429F, "confirmed": False,
+                            "params": {"owner_id": str, "dpi_app_limit_id_list": [int]},
+                            "doc": "Remove per-app time limits"},
+    # QoS bandwidth
+    "qos_bandwidth_set":   {"opcode": 0x421A, "confirmed": False,
+                            "params": {"bandwidth_mode": str, "downstream_bandwidth": int,
+                                       "upstream_bandwidth": int, "network_services": [str]},
+                            "doc": "Set QoS bandwidth mode and up/down rates"},
+    # DPI QoS per app
+    "dpi_qos_info_set":    {"opcode": 0x4379, "confirmed": False,
+                            "params": {"dpi_qos_mode_info": [dict], "downstream_bandwidth": int,
+                                       "upstream_bandwidth": int},
+                            "doc": "Set per-app DPI QoS modes and bandwidth"},
+    "dpi_qos_mode_item_remove": {"opcode": 0x437A, "confirmed": False,
+                            "params": {"dpi_qos_mode_id_list": [str]},
+                            "doc": "Remove DPI QoS mode items"},
     # CRITICAL: switching the operation mode can cut access to the Deco (AP = no more
     # router/DHCP). 0x40A1 is OPERATION_MODE_SET (0x40A2 is OPERATION_MODE_BACKUP_SET,
     # not mapped here).
