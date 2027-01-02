@@ -1,5 +1,7 @@
 """Registry consistency tests (offline): opcodes.py must stay self-consistent."""
+import re
 import unittest
+from pathlib import Path
 
 from pydeco.opcodes import ALL_BY_CODE, LIVE_CONFIRMED_READ, PUSH, READ, WRITE
 
@@ -63,6 +65,89 @@ class RegistryConsistencyTest(unittest.TestCase):
         self.assertEqual(READ["mac_clone_client_list"].code, 0x4293)   # lecture seule
         self.assertEqual(READ["blocked_list"].code, 0x4018)            # BLOCKED_LIST_GET
         self.assertEqual(READ["client_list"].code, 0x4012)             # CLIENT_LIST_GET
+
+    def test_parental_bonus_add_confirmed(self):
+        """0x4274 (app "Adjust"): confirmed in a capture; time is the bonus in minutes."""
+        w = WRITE["parental_owner_bonus_add"]
+        self.assertEqual(w["opcode"], 0x4274)
+        self.assertTrue(w["confirmed"])
+        self.assertIn("time", w["params"])
+        self.assertIn("owner_id", w["params"])
+
+    def test_capture_reads_registered(self):
+        """0x40AB and 0x4372: reads seen in the same capture, with their observed keys."""
+        mesh = READ["wired_quick_mesh_config"]
+        self.assertEqual(mesh.code, 0x40AB)
+        self.assertEqual(mesh.result_keys, ("enable", "support_device_list"))
+        servers = READ["vpn_client_server_list"]
+        self.assertEqual(servers.code, 0x4372)
+        self.assertEqual(servers.result_keys, ("max_count", "server_list"))
+        self.assertIn(0x40AB, LIVE_CONFIRMED_READ)
+        self.assertIn(0x4372, LIVE_CONFIRMED_READ)
+
+    def test_rejected_upload_write_not_registered(self):
+        """0x4426: the router rejected the observed request, so no entry is added."""
+        self.assertNotIn("ai_upload_state_set", WRITE)
+        self.assertNotIn(0x4426, ALL_BY_CODE)
+
+    def test_parental_profile_writes_confirmed(self):
+        """0x4271, 0x4272, 0x4273: observed in the parental-controls capture."""
+        for name, code in (("parental_owner_add", 0x4271),
+                           ("parental_owner_remove", 0x4272),
+                           ("parental_owner_modify", 0x4273)):
+            self.assertEqual(WRITE[name]["opcode"], code)
+            self.assertTrue(WRITE[name]["confirmed"])
+        self.assertEqual(set(WRITE["parental_owner_remove"]["params"]), {"owner_list"})
+        self.assertIn("name", WRITE["parental_owner_add"]["params"])
+        self.assertEqual(set(WRITE["parental_owner_modify"]["params"]),
+                         {"owner_id", "internet_blocked", "bed_time"})
+
+    def test_parental_insight_read(self):
+        """0x4276: filtered read seen in the parental-controls capture."""
+        op = READ["parental_insight"]
+        self.assertEqual(op.code, 0x4276)
+        self.assertEqual(op.result_keys, ("online_time", "total_time",
+                                          "visit_website_list", "filter_website_list"))
+        self.assertIn(0x4276, LIVE_CONFIRMED_READ)
+
+    def test_security_capture_opcodes(self):
+        """Writes and read observed in the security and network capture."""
+        for name, code in (("client_list_block", 0x4017), ("blocked_list_unblock", 0x4019),
+                           ("reservation_remove", 0x40C3), ("port_forwarding_add", 0x40B1),
+                           ("port_forwarding_modify", 0x40B2),
+                           ("port_forwarding_delete", 0x40B3),
+                           ("fixed_wan_port_set", 0x4243),
+                           ("access_control_mode_set", 0x4402),
+                           ("access_control_white_list_add", 0x4404),
+                           ("access_control_white_list_remove", 0x4405),
+                           ("mac_clone_set", 0x4227)):
+            self.assertEqual(WRITE[name]["opcode"], code)
+            self.assertTrue(WRITE[name]["confirmed"])
+        # Branch-observed only: stay unconfirmed until the other branch is captured.
+        self.assertEqual(WRITE["access_control_apply_list_set"]["opcode"], 0x4407)
+        self.assertFalse(WRITE["access_control_apply_list_set"]["confirmed"])
+        self.assertEqual(WRITE["camera_security_set"]["opcode"], 0x43BF)
+        self.assertFalse(WRITE["camera_security_set"]["confirmed"])
+        self.assertEqual(set(WRITE["reservation_remove"]["params"]), {"reservation_list"})
+        self.assertIn("service_name", WRITE["port_forwarding_add"]["params"])
+        self.assertIn("port_forwarding_id", WRITE["port_forwarding_modify"]["params"])
+        self.assertEqual(READ["antivirus_whitelist"].code, 0x437B)
+        self.assertIn(0x437B, LIVE_CONFIRMED_READ)
+
+    def test_readme_status_counts_match_registry(self):
+        """README status counts equal the registry totals."""
+        path = Path(__file__).resolve().parent.parent / "README.md"
+        text = " ".join(path.read_text(encoding="utf-8").split())
+        m = re.search(r"(\d+) read domains mapped \((\d+) live-confirmed", text)
+        self.assertEqual((int(m.group(1)), int(m.group(2))),
+                         (len(READ), len(LIVE_CONFIRMED_READ)))
+        m = re.search(r"(\d+) writes: (\d+) confirmed", text)
+        self.assertEqual(int(m.group(1)), len(WRITE))
+        self.assertEqual(int(m.group(2)),
+                         sum(1 for w in WRITE.values() if w["confirmed"]))
+        m = re.search(r"(\d+) unconfirmed", text)
+        self.assertEqual(int(m.group(1)),
+                         sum(1 for w in WRITE.values() if not w["confirmed"]))
 
 
 if __name__ == "__main__":

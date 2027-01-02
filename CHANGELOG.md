@@ -1,5 +1,43 @@
 # Changelog
 
+## Unreleased
+
+- `parental_owner_bonus_add` (0x4274) confirmed from an app "Adjust" capture: one write
+  with `{"owner_id": str, "time": int, "bypass_time": int}` got `{"error_code": 0}`.
+  `time` is the bonus in minutes (2 h in the capture: 120); `bypass_time` was 0 and its
+  role is unknown. Whether `time` adds to or replaces an existing bonus was not tested.
+  Right after the write, the profile's `bed_time` and `time_limits` flags read back
+  unchanged. `parental_owner_bonus_add` moves out of the inferred list.
+- Three more opcodes seen in the same bonus-time capture; the names below are inferred
+  from the response fields and the app's opcode strings. Reads:
+  `wired_quick_mesh_config` (0x40AB, result `{"enable": true, "support_device_list":
+  [mesh unit ids]}`) and `vpn_client_server_list` (0x4372, result `{"max_count": 6,
+  "server_list": []}`) are added and listed in `LIVE_CONFIRMED_READ`. No write entry is
+  added for 0x4426 (`ai_upload_state_set`): the router rejected the observed request
+  `{"feature": "anti_interference", "data_upload_enabled": true}` with
+  `{"error_code": 1, "msg": "finalize"}`.
+- Parental-controls capture: `parental_owner_add` (0x4271), `parental_owner_remove`
+  (0x4272) and `parental_owner_modify` (0x4273) confirmed. 0x4271 sends the full profile
+  payload (base64 name, schedules, filters, client_list) and returns the new owner_id;
+  0x4272 takes `{"owner_list": [owner_id]}`; 0x4273 takes `owner_id` plus only the fields
+  to change, including partial nested objects (observed `internet_blocked` and `bed_time`
+  toggles, error_code 0). Added read `parental_insight` (0x4276, the app's parental
+  usage-insight request, `HOMECARE_INSIGHT_GET`; params `date`, `owner_id`,
+  `service_state`). A second 0x4274 capture sent `time: 30` twice; the 0x4270 reads
+  before and after the second write differed only in `client_list` order, and whether
+  `time` adds to or replaces the existing grant is not yet observable from 0x4270.
+- Security and network capture: `client_list_block` (0x4017), `blocked_list_unblock`
+  (0x4019), `reservation_remove` (0x40C3), port forwarding add/modify/delete
+  (0x40B1-0x40B3), `fixed_wan_port_set` (0x4243), `access_control_mode_set` (0x4402),
+  allow-list add/remove (0x4404/0x4405) and `mac_clone_set` (0x4227) confirmed.
+  Parameter shapes changed to the observed ones: `reservation_remove` takes
+  `reservation_list` (the old `mac` param is removed), `camera_security_set` drops
+  `home_mode`, and `fixed_wan_port_set` keeps only `type` and `fixed_wan_port`.
+  `access_control_apply_list_set` (0x4407, observed only with `enable: false` rejecting
+  a request) and `camera_security_set` (0x43BF, observed only for Local Only mode) stay
+  `confirmed: False`. Added read `antivirus_whitelist` (0x437B, observed `white_list`
+  with iot_protection, intrusion_prevention, web_protection).
+
 ## 0.2.0
 
 Opcode names and codes corrected after cross-checking the app's opcode table and a new
